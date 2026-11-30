@@ -1,6 +1,6 @@
 # Report: Monitoring the Customer-Service Agent
 
-Name: Elisheva Ashlag Leibovits
+Name: Elisheva Ashlag [Leibovits] & Pnina Gugig
 
 <!-- Required by make_submission.py, which looks for a line starting with the Hebrew word for "Name":
 שם: Elisheva Ashlag Leibovits
