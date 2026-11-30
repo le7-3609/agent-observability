@@ -244,3 +244,18 @@ while response time and cost improved.
 However, this is a limited simulation that includes 42 ratings.
 Further testing is needed to confirm that the improvement holds
 under load and in additional scenarios.
+
+
+## Bonus: p95 Alert in the Pipeline
+
+`pipeline.py` now includes a `p95_alert` check, which runs right after the transform step. It compares the p95 response time of the last day with the median p95 of all previous days, and prints a warning when the last day is at least 2 times higher:
+
+```
+⚠ WARNING: p95 on <day> is <p95>s, <ratio>x the median of the previous <n> days (<median>s)
+```
+
+Otherwise it prints `p95 check: ok, ...` with the same numbers. With only one day of data, the check is skipped.
+
+The check was tested with synthetic daily values (1.8x does not alert, exactly 2x and 8.4x do alert, and a zero baseline does not crash), and on a regenerated two-week demo history, where the last day was 1.1x the median and no warning was printed.
+
+The other two bonus items (the real Claude model, and `pipeline.py --source langfuse`) were not done, because they require API keys.

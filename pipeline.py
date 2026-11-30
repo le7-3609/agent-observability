@@ -20,6 +20,21 @@ parser.add_argument("--days", type=int, default=14, help="with --source langfuse
 parser.add_argument("--out", default=None, help="HTML file (default: next to the database)")
 args = parser.parse_args()
 
+
+def p95_alert(daily: list[dict], factor: float = 2.0) -> tuple[bool, str]:
+    """Bonus: warn when the last day's p95 is at least `factor` times the median p95 of the previous days."""
+    if len(daily) < 2:
+        return False, "p95 check: skipped (needs at least two days of data)"
+    last = daily[-1]
+    baseline = transform.percentile([d["p95_ms"] for d in daily[:-1]], 50)
+    ratio = last["p95_ms"] / baseline if baseline else 0.0
+    detail = (f"p95 on {last['day']} is {last['p95_ms'] / 1000:.1f}s, {ratio:.1f}x the median of the "
+              f"previous {len(daily) - 1} days ({baseline / 1000:.1f}s)")
+    if baseline and ratio >= factor:
+        return True, f"⚠ WARNING: {detail}"
+    return False, f"p95 check: ok, {detail}"
+
+
 t0 = time.time()
 raw = extract.from_db(args.db) if args.source == "db" else extract.from_langfuse(args.days)
 print(f"1. extract   {len(raw['turns']):,} turns, {len(raw['steps']):,} steps, {len(raw['feedback']):,} scores  ({raw['source']})")
@@ -30,6 +45,8 @@ metrics = transform.run(raw)
 k = metrics["kpis"]
 print(f"2. transform p95 {k['p95_ms'] / 1000:.1f}s · ${k['cost_per_conversation']:.4f} per conversation · "
       f"tool errors {k['tool_error_rate']:.1%} · loops {k['loop_turn_rate']:.1%} · thumbs up {k['thumbs_up_rate']:.1%}")
+alerting, message = p95_alert(metrics["daily"])
+print("   " + message)
 
 if args.source == "db":
     load.to_db(args.db, metrics)
